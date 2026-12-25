@@ -25,7 +25,7 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      background-image: 
+      background-image:
         linear-gradient(rgba(0,240,255,0.03) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0,240,255,0.03) 1px, transparent 1px);
       background-size: 40px 40px;
@@ -289,7 +289,7 @@
       <div class="card-header">Latest AI Decision</div>
       <div style="padding:2rem 1.5rem; text-align:center;">
         <div id="decision-badge" class="decision-badge" style="margin-bottom:1.5rem;"></div>
-        
+
         <div class="confidence-ring" id="confidence-ring">
           <div class="confidence-value" id="confidence-value">0%</div>
         </div>
@@ -309,7 +309,7 @@
 <div class="toast" id="toast"><span id="toast-text"></span></div>
 
 <script>
-  const API_BASE = 'https://sentinelops-ai.onrender.com';
+  const API_BASE = location.origin;
   const $ = id => document.getElementById(id);
 
   function showToast(msg, error = false) {
@@ -351,7 +351,7 @@
     $('confidence-ring').style.setProperty('--progress', conf + '%');
 
     $('current-action').textContent = dec.action || 'IDLE';
-    $('current-action').style.color = dec.action === 'MOVE' ? 'var(--success)' : 
+    $('current-action').style.color = dec.action === 'MOVE' ? 'var(--success)' :
                                       dec.action === 'STOP' ? 'var(--danger)' : '#94a3b8';
 
     $('avg-confidence').textContent = conf + '%';
@@ -379,21 +379,26 @@
       return;
     }
 
-    container.innerHTML = events.slice().reverse().map(e => {
-      const time = e.timestamp ? new Date(e.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : '—';
-      const type = (e.event_type || e.type || 'INFO').toUpperCase();
-      return `
-        <div class="timeline-item">
-          <div class="timeline-dot"></div>
-          <div style="flex:1">
-            <div style="display:flex;justify-content:space-between">
-              <strong style="color:var(--accent)">${type}</strong>
-              <span style="color:var(--text-muted);font-size:0.85rem;">${time}</span>
-            </div>
-            ${e.details ? `<div style="margin-top:6px;font-size:0.9rem;color:#cbd5e1;">${JSON.stringify(e.details)}</div>` : ''}
-          </div>
-        </div>`;
-    }).join('');
+    const rows = events.slice().reverse().map(event => {
+      const row = document.createElement('div');
+      row.className = 'timeline-item';
+      const dot = document.createElement('span');
+      dot.className = 'timeline-dot';
+      const body = document.createElement('div');
+      body.style.overflowWrap = 'anywhere';
+      const label = document.createElement('strong');
+      label.textContent = String(event.event_type || event.type || 'Info').toUpperCase();
+      const time = event.timestamp ? new Date(event.timestamp).toLocaleTimeString() : '';
+      body.append(label, '  ' + time);
+      if (event.details) {
+        const details = document.createElement('div');
+        details.textContent = JSON.stringify(event.details);
+        body.append(details);
+      }
+      row.append(dot, body);
+      return row;
+    });
+    container.replaceChildren(...rows);
   }
 
   async function refresh(silent = false) {
@@ -411,7 +416,7 @@
       renderDecision(latest);
       renderTimeline(events);
 
-      showToast('Dashboard updated');
+      if (!silent) showToast('Dashboard updated');
     } catch (err) {
       showToast('Connection error: ' + err.message, true);
     }

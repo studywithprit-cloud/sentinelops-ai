@@ -9,6 +9,8 @@ and comprehensive audit logging.
 # Imports
 # ─────────────────────────────────────────────
 
+from pathlib import Path
+from fastapi.responses import FileResponse
 import os
 import logging
 from datetime import datetime, timezone
@@ -18,7 +20,7 @@ from fastapi import FastAPI, Body, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from .logger import get_decision_logs, get_event_logs, log_decision, log_event
+from .logger import clear_logs, get_decision_logs, get_event_logs, log_decision, log_event
 from ai_agent.decision_engine import decide_next_action
 from simulation.robot_simulator import simulate_step
 from .state_manager import get_state, reset_state, update_state
@@ -47,7 +49,7 @@ app = FastAPI(
     version="1.0.0",
     contact={
         "name": "Prit Bhatt",
-        "url": "https://github.com/KozmikLojik",
+        "url": "https://github.com/studywithprit-cloud",
     },
     license_info={
         "name": "MIT License",
@@ -67,9 +69,7 @@ default_origins = (
         "http://127.0.0.1:5500",
     ]
     if IS_DEV
-    else [
-        "https://sentinelops-ai.onrender.com",
-    ]
+    else []
 )
 allowed_origins = [
     origin.strip()
@@ -98,7 +98,7 @@ class ApiResponse(BaseModel):
 
 
 class TaskCreate(BaseModel):
-    task_type: str
+    task_type: str = Field(min_length=1, max_length=80, pattern=r"\S")
     parameters: Optional[Dict[str, Any]] = None
 
 
@@ -113,6 +113,11 @@ async def root():
         "environment": ENV,
         "version": app.version,
     }
+
+
+@app.get("/dashboard", include_in_schema=False)
+async def dashboard():
+    return FileResponse(Path(__file__).resolve().parents[1] / "frontend" / "index.html")
 
 
 @app.get("/health")
@@ -219,4 +224,5 @@ async def debug_reset():
         )
 
     reset_state()
+    clear_logs()
     return ApiResponse(status="success", message="Simulation reset")

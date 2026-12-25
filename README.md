@@ -12,18 +12,13 @@ The simulator updates the robot state, the decision engine selects actions, and 
 
 ## Run locally
 
-Use a Python virtual environment. Before opening the dashboard, change `API_BASE` in `frontend/index.html` to `http://127.0.0.1:8000`. Allow `http://127.0.0.1:8080` in `ALLOWED_ORIGINS`.
+Use Python 3.11 in a virtual environment. The API serves the dashboard from the same address.
 
-```powershell
-python -m pip install -r requirements.txt
-python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-```
+    python -m pip install -r requirements-dev.txt
+    python -m unittest discover -s tests
+    python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
-In a second terminal, start at the repository root.
-
-```powershell
-python -m http.server 8080 --bind 127.0.0.1 --directory frontend
-```
+Open [the dashboard](http://127.0.0.1:8000/dashboard) and choose **Simulate Next Step**. Check that the state, latest decision and timestamps update. The simulator uses shared in-memory state. Use a single worker, synthetic tasks and no real robot or personal data.
 
 ## What to check
 
@@ -31,4 +26,4 @@ Open `/docs` on the API server. Compare `GET /robot/state` before and after `POS
 
 ## Scope and limitations
 
-The dashboard ships with a hosted API reference. Keep this simulation disconnected from physical machinery.
+The dashboard connects to the API on the same origin. Keep this simulation disconnected from physical machinery.
