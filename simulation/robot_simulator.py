@@ -2,7 +2,7 @@
 
 import random
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def simulate_step(state: dict) -> tuple[dict, dict | None]:
@@ -25,7 +25,7 @@ def simulate_step(state: dict) -> tuple[dict, dict | None]:
     if is_active and random.random() < 0.1:
         event = {
             "event_type": "OBSTACLE_DETECTED",
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "details": {"message": "obstacle detected"},
         }
 

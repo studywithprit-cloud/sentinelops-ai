@@ -1,9 +1,4 @@
-"""
-SentinelOps AI – Robotics Simulation Platform Backend
-Enterprise-grade API for real-time robot simulation,
-AI-driven decision making, centralized state management,
-and comprehensive audit logging.
-"""
+"""Single-process robotics simulator with per-browser state."""
 
 # ─────────────────────────────────────────────
 # Imports
@@ -23,6 +18,7 @@ from pydantic import BaseModel, Field
 from .logger import clear_logs, get_decision_logs, get_event_logs, log_decision, log_event
 from ai_agent.decision_engine import decide_next_action
 from simulation.robot_simulator import simulate_step
+from .sessions import current, acquire, TTL
 from .state_manager import get_state, reset_state, update_state
 
 
@@ -30,7 +26,7 @@ from .state_manager import get_state, reset_state, update_state
 # Environment Config
 # ─────────────────────────────────────────────
 
-ENV = os.getenv("ENVIRONMENT", "development").lower()
+ENV = os.getenv("ENVIRONMENT", "production").lower()
 IS_DEV = ENV == "development"
 logger = logging.getLogger(__name__)
 
@@ -41,18 +37,11 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="SentinelOps AI – Robotics Simulation Platform",
-    description=(
-        "SentinelOps AI is a simulation-first robotics control platform that "
-        "combines real-time state simulation, an autonomous AI decision engine, "
-        "centralized task orchestration, and comprehensive event & decision logging."
-    ),
+    description="Assign simulated tasks, step through rule-based decisions and inspect recent events.",
     version="1.0.0",
     contact={
         "name": "Prit Bhatt",
         "url": "https://github.com/studywithprit-cloud",
-    },
-    license_info={
-        "name": "MIT License",
     },
     docs_url="/docs",
     redoc_url="/redoc",
@@ -89,6 +78,29 @@ app.add_middleware(
 # ─────────────────────────────────────────────
 # Response Models
 # ─────────────────────────────────────────────
+
+@app.middleware("http")
+async def isolate(request, call_next):
+    if not request.url.path.startswith(("/dashboard", "/robot/", "/simulate/", "/logs/", "/debug/")):
+        return await call_next(request)
+    key, session = acquire(request.cookies.get("sentinel_session"))
+    marker = current.set(session)
+    try:
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.set_cookie("sentinel_session", key, max_age=TTL, httponly=True,
+                            secure=request.url.scheme == "https", samesite="strict")
+        return response
+    finally:
+        current.reset(marker)
+
+
+@app.post("/simulate/reset")
+async def reset_simulation():
+    reset_state()
+    clear_logs()
+    return get_state()
+
 
 class ApiResponse(BaseModel):
     status: str
@@ -136,6 +148,9 @@ async def get_robot_state():
 
 @app.post("/robot/task")
 async def assign_task(payload: TaskCreate = Body(...)):
+    import json
+    if len(json.dumps(payload.parameters)) > 2048:
+        raise HTTPException(422, "Task parameters exceed the demo limit.")
     update_state(
         {
             "status": "ACTIVE",
@@ -180,7 +195,7 @@ async def simulate_step_endpoint():
         log_decision(decision)
 
         if decision.get("action") == "STOP":
-            update_state({"status": "STOPPED", "current_task": None})
+            update_state({"status": "STOPPED", "current_task": None, "task_parameters": None})
 
         return {
             "state": get_state(),

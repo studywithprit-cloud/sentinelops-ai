@@ -1,3 +1,4 @@
+from .sessions import data
 """Manages a single simulated robot state in memory."""
 
 from datetime import datetime, timezone
@@ -12,23 +13,20 @@ _INITIAL_STATE = {
     "last_updated": None,
 }
 
-_state = deepcopy(_INITIAL_STATE)
-_state["last_updated"] = datetime.now(timezone.utc).isoformat()
+def reset_state():
+    state = deepcopy(_INITIAL_STATE)
+    state["last_updated"] = datetime.now(timezone.utc).isoformat()
+    data()["robot"] = state
 
 
 def get_state():
-    """Returns a copy of the full robot state."""
-    return deepcopy(_state)
+    if "robot" not in data():
+        reset_state()
+    return deepcopy(data()["robot"])
 
 
 def update_state(updates: dict):
-    """Updates the given fields and refreshes last_updated."""
-    _state.update(updates)
-    _state["last_updated"] = datetime.now(timezone.utc).isoformat()
-
-
-def reset_state():
-    """Resets the robot to initial state."""
-    global _state
-    _state = deepcopy(_INITIAL_STATE)
-    _state["last_updated"] = datetime.now(timezone.utc).isoformat()
+    state = get_state()
+    state.update(updates)
+    state["last_updated"] = datetime.now(timezone.utc).isoformat()
+    data()["robot"] = state

@@ -221,6 +221,9 @@
       box-shadow: 0 10px 30px rgba(0,0,0,0.5);
       display: none; z-index: 1000;
     }
+      header,.controls{display:flex;flex-wrap:wrap;gap:.65rem}
+    .controls button{color:#eff6ff;background:#233758}
+    @media(max-width:760px){header{height:auto;position:static}.controls button{padding:.6rem .8rem}.metrics,.grid{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
@@ -231,9 +234,11 @@
       <div class="logo-dot"></div>
       SentinelOps
     </div>
-    <div class="status"><span>●</span> LIVE • Edge Cluster</div>
+    <div class="status"><span>●</span> Simulation</div>
     <div class="controls">
       <button id="refresh">↻ Refresh State</button>
+      <button id="assign">Start patrol</button>
+      <button id="restart">Reset simulation</button>
       <button id="simulate">▶ Simulate Next Step</button>
     </div>
   </header>
@@ -338,7 +343,7 @@
   }
 
   function renderDecision(dec) {
-    if (!dec) return;
+    if (!dec) dec = { action: 'IDLE', reason: 'Start a patrol and simulate a step.' };
 
     const badge = $('decision-badge');
     badge.textContent = dec.action || 'IDLE';
@@ -401,7 +406,10 @@
     container.replaceChildren(...rows);
   }
 
+  let busy = false;
   async function refresh(silent = false) {
+    if (busy) return;
+    busy = true;
     if (!silent) $('refresh').disabled = true;
 
     try {
@@ -421,10 +429,13 @@
       showToast('Connection error: ' + err.message, true);
     }
 
+    busy = false;
     if (!silent) $('refresh').disabled = false;
   }
 
   async function simulateStep() {
+    if (busy) return;
+    busy = true;
     const btn = $('simulate');
     btn.disabled = true;
     btn.textContent = 'Simulating...';
@@ -441,9 +452,26 @@
     }
 
     btn.textContent = '▶ Simulate Next Step';
+    busy = false;
     btn.disabled = false;
   }
 
+  async function changeTask(reset) {
+    if (busy) return;
+    busy = true;
+    try {
+      if (reset) await apiPost('/simulate/reset');
+      else {
+        const response = await fetch('/robot/task', {method:'POST',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify({task_type:'PATROL'})});
+        if (!response.ok) throw Error(response.status);
+      }
+      showToast(reset ? 'Your simulation was reset' : 'Patrol assigned');
+    } catch (error) { showToast(error.message,true); }
+    finally { busy = false; await refresh(true); }
+  }
+  $('assign').onclick = () => changeTask(false);
+  $('restart').onclick = () => changeTask(true);
   $('refresh').addEventListener('click', () => refresh());
   $('simulate').addEventListener('click', simulateStep);
 

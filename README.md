@@ -18,7 +18,7 @@ Use Python 3.11 in a virtual environment. The API serves the dashboard from the 
     python -m unittest discover -s tests
     python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
-Open [the dashboard](http://127.0.0.1:8000/dashboard) and choose **Simulate Next Step**. Check that the state, latest decision and timestamps update. The simulator uses shared in-memory state. Use a single worker, synthetic tasks and no real robot or personal data.
+Open [the dashboard](http://127.0.0.1:8000/dashboard) and choose **Start patrol**, then **Simulate Next Step**. Check that the state, latest decision and timestamps update. Start patrol assigns a task. Reset simulation clears only your own robot and logs. Sessions use an HTTP-only cookie and expire after 30 idle minutes or server restart. The single worker keeps up to 128 sessions with 100 entries per log. Clients must keep cookies between API calls. Use a single worker, synthetic tasks and no real robot or personal data.
 
 ## What to check
 
