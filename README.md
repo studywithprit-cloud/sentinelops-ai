@@ -27,3 +27,7 @@ Open `/docs` on the API server. Compare `GET /robot/state` before and after `POS
 ## Scope and limitations
 
 The dashboard connects to the API on the same origin. Keep this simulation disconnected from physical machinery.
+
+## Limit event and decision history responses
+
+Append ?limit=10 to /logs/events or /logs/decisions to show the latest ten entries in chronological order. Accepted limits range from 1 to 1000.

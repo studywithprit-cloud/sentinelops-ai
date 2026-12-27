@@ -202,13 +202,19 @@ async def simulate_step_endpoint():
 # ─────────────────────────────────────────────
 
 @app.get("/logs/decisions")
-async def get_decision_history():
-    return get_decision_logs()
+async def get_decision_history(limit: int | None = None):
+    if limit is not None and not 1 <= limit <= 1000:
+        raise HTTPException(422, "Limit must be between 1 and 1000.")
+    logs = get_decision_logs()
+    return logs[-limit:] if limit else logs
 
 
 @app.get("/logs/events")
-async def get_event_history():
-    return get_event_logs()
+async def get_event_history(limit: int | None = None):
+    if limit is not None and not 1 <= limit <= 1000:
+        raise HTTPException(422, "Limit must be between 1 and 1000.")
+    logs = get_event_logs()
+    return logs[-limit:] if limit else logs
 
 
 # ─────────────────────────────────────────────
